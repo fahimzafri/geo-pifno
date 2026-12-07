@@ -3,7 +3,7 @@
 Structure-preserving neural operators for probabilistic back-analysis of soft clay consolidation with
 prefabricated vertical drains under staged construction.
 
-Author: Fahim Zafri, Department of Civil Engineering, Bangladesh University of Engineering and Technology (BUET).
+Author: Fahim Zafri, independent researcher, Bangladesh.
 
 ## Contents
 | Path | What it is |
