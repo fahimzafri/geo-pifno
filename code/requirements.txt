@@ -3,3 +3,7 @@ torch>=2.3
 numpy>=1.26
 scipy>=1.11
 matplotlib>=3.8
+# Optional: only to regenerate field_data/chittagong/processed/plates.csv from the original IJGCH_2_2_1.xls
+# pandas>=2.0
+# xlrd>=2.0
+# Tested with Python 3.12, torch 2.15, numpy 2.5, scipy 1.18, matplotlib 3.11.

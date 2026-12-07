@@ -4,7 +4,7 @@
 
 Every number in the tables and every \\R... macro used in the text comes from a results file;
 missing runs are left out and listed in a LaTeX comment, never filled in by hand. Also writes
-paper/results_summary.json with the same numbers for RESULTS_LOG.md.
+paper/results_summary.json with the same numbers.
 """
 import argparse, json, os, datetime
 

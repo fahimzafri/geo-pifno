@@ -1,6 +1,6 @@
 """Field case: Chittagong Port container yard, PVD + surcharge preload (Dhar, Siddique & Ameen 2011, IJGCH 2(2)).
 
-Modelling assumptions: field_data/chittagong/ASSUMPTIONS.md (approved by the author 2026-12-02).
+Modelling assumptions: field_data/chittagong/ASSUMPTIONS.md.
 
     python field/chittagong.py load                          # raw xls -> field_data/chittagong/processed/plates.csv
     python field/chittagong.py data  --n_train 1000 --n_test 100 --out data/site_chittagong.npz

@@ -1,4 +1,4 @@
-"""Tiny helper: standalone scripts report progress to the monitor's 'Now running' panel via logs/progress/<name>.json."""
+"""Tiny helper: standalone scripts write their progress to logs/progress/<name>.json."""
 import json, os, time
 _DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "progress")
 

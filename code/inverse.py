@@ -24,7 +24,7 @@ from fno3d import load_surrogate
 from solver import solve, settlement
 
 SIG_S, SIG_U = 5.0, 2.0             # measurement noise: settlement plates (mm), piezometers (kPa)
-RU_THRESHOLDS = (0.1, 0.2, 0.3)     # fixed before any calibration run (see RESULTS_LOG.md)
+RU_THRESHOLDS = (0.1, 0.2, 0.3)     # fixed before any calibration run
 
 
 def parse_range(s):
