@@ -225,6 +225,51 @@ def fig_field(runs, plates=("SP8", "SP7", "SP9", "SP22"), T=10.0):
     plt.tight_layout(); save("fig9_field_forecasts")
 
 
+def fig_haarajoki(runs):
+    """Haarajoki: forecast bands at each cut-off T, PVD (top) and no drains (bottom); secondary compression + GP and no discrepancy."""
+    V = [("none", "no discrepancy", "0.45"), ("creep_gp", "secondary compression + GP", "C0")]
+    secs = [("pvd", "PVD section"), ("nodrain", "No-drain section")]; Ts = [120.0, 385.0, 753.0]
+    res = {}
+    for sec, _ in secs:
+        for v, _, _ in V:
+            p = os.path.join(runs, f"field_haarajoki_{sec}_{v}", "field_results.json")
+            if os.path.exists(p):
+                res[(sec, v)] = {r["T"]: r for r in json.load(open(p))["rows"]}
+    if not res:
+        print("missing Haarajoki results"); return
+    fig, ax = plt.subplots(2, 3, figsize=(7.2, 4.4), sharex=True, sharey="row")
+    for i, (sec, sl) in enumerate(secs):
+        for j, T in enumerate(Ts):
+            a_ = ax[i, j]; drawn = None
+            for v, lab, col in V:
+                r = res.get((sec, v), {}).get(T)
+                if r is None:
+                    continue
+                d = np.array(r["band_day"]); lo, md, hi = map(np.array, r["band"])
+                a_.fill_between(d, lo, hi, color=col, alpha=0.25 if v == "creep_gp" else 0.35, lw=0, label=f"{lab} (90%)")
+                a_.plot(d, md, color=col, lw=1, ls="-" if v == "creep_gp" else "--")
+                drawn = r
+            if drawn is None:
+                a_.text(0.5, 0.5, "fewer than two readings\nafter the reference date", ha="center", va="center",
+                        transform=a_.transAxes, fontsize=7, color="0.4")
+            else:
+                d = np.array(drawn["band_day"]); obs = np.array(drawn["obs"]); used = d <= T
+                a_.plot(d[used], obs[used], "k.", ms=4, label="readings used")
+                a_.plot(d[~used], obs[~used], "o", mfc="none", mec="r", ms=3.5, label="later readings")
+                a_.axvline(T, color="r", lw=0.6)
+            a_.invert_yaxis() if j == 0 else None
+            if i == 0:
+                a_.set_title(f"T = {T:.0f} days", fontsize=8)
+            if j == 0:
+                a_.set_ylabel(f"{sl}\nsettlement after reference (mm)", fontsize=7)
+            if i == 1:
+                a_.set_xlabel("days from 1.8.1997", fontsize=7)
+            a_.tick_params(labelsize=6)
+    h, l = ax[0, 2].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=4, fontsize=6.5, frameon=False)
+    plt.tight_layout(rect=(0, 0.05, 1, 1)); save("fig_haarajoki_forecasts")
+
+
 def figs_from_runs(runs):
     """Copy result figures produced by run_mac.sh into paper/figures under the names main.tex uses."""
     pairs = {
@@ -252,7 +297,7 @@ if __name__ == "__main__":
     print(info)
     if a.runs:
         figs_from_runs(a.runs)
-        fig_sweep(a.runs); fig_calibration(a.runs); fig_nl_inverse(a.runs); fig_field(a.runs)
+        fig_sweep(a.runs); fig_calibration(a.runs); fig_nl_inverse(a.runs); fig_field(a.runs); fig_haarajoki(a.runs)
         try:
             fig_rebound(a.runs, cfg)
         except Exception as e:                       # noqa: BLE001

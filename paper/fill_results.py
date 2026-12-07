@@ -40,6 +40,11 @@ class Out:
         self.summary[name] = value if key is None else key
 
 
+def _gate_ok(m):
+    m = m or {}
+    return m.get("rhat_max", 9) <= 1.05 and m.get("ess_min", 0) >= 200
+
+
 def table(o, label, caption, colspec, header, rows, note=None):
     start = len(o.lines)
     o.lines += ["\\begin{table}[t]\\centering", f"\\caption{{{caption}}}", f"\\label{{{label}}}\\small",
@@ -116,20 +121,39 @@ def forward_tables(o, R):
 
 
 def sweep(o, R):
-    rows = {}
+    """Training-set-size sweep (run_sweep.sh): PI-FNO (lambda = 0.1) vs Duhamel operator (2-D backbone), staged test set."""
+    rows, full = {}, {}
     for n in (100, 250, 500, 1000, 2000):
         for kind, run in [("pifno", f"sweep/pifno_n{n}"), ("duhamel", f"sweep/st2d_n{n}")]:
             p = os.path.join(R, run)
             if kind == "pifno":
                 st = jload(os.path.join(p, "staged.json"))
-                v = st["rel_l2_mean"] if st else None
             else:
-                st = jload(os.path.join(p, "results.json")); v = st["staged_test"]["spacetime"]["rel_l2_mean"] if st else None
-            if v is not None:
-                rows.setdefault(n, {})[kind] = v
+                st = jload(os.path.join(p, "results.json")); st = st["staged_test"]["spacetime"] if st else None
+            if st is not None:
+                rows.setdefault(n, {})[kind] = st["rel_l2_mean"]
+                full.setdefault(n, {})[kind] = st
     o.summary["sweep"] = rows
     if not rows:
-        o.missing.append("sweep")
+        o.missing.append("sweep"); return
+    words = {100: "a", 250: "b", 500: "c", 1000: "d", 2000: "e"}
+    trows = []
+    for n in sorted(full):
+        P, D = full[n].get("pifno"), full[n].get("duhamel")
+        if P is None or D is None:
+            o.missing.append(f"sweep n={n}"); continue
+        for k, m in (("P", P), ("D", D)):
+            o.macro(f"Sw{k}{words[n]}RelL", f"{m['rel_l2_mean']:.3f}")
+            o.macro(f"Sw{k}{words[n]}Settl", f"{m['settle_final_mae_mm']:.1f}")
+            o.macro(f"Sw{k}{words[n]}Reb", f"{100 * m['rebound_frac']:.1f}\\%")
+        o.macro(f"SwRatio{words[n]}", f"{P['rel_l2_mean'] / D['rel_l2_mean']:.1f}")
+        trows.append(f"{n} & {P['rel_l2_mean']:.3f} & {P['settle_final_mae_mm']:.1f} & {100 * P['rebound_frac']:.1f} & "
+                     f"{D['rel_l2_mean']:.3f} & {D['settle_final_mae_mm']:.1f} & {100 * D['rebound_frac']:.1f} \\\\")
+    table(o, "tab:sweep", "Training-set-size sweep on the 200 staged-load test cases: PI-FNO ($\\lambda=0.1$, load as channels) "
+          "and the PI Duhamel operator (2-D backbone, $\\lambda=0.1$); epochs $=\\max(100, 10^5/n)$.",
+          "rcccccc",
+          "& \\multicolumn{3}{c}{PI-FNO} & \\multicolumn{3}{c}{PI Duhamel operator} \\\\ \\cmidrule(lr){2-4}\\cmidrule(lr){5-7} "
+          "Labels $n$ & rel.\\ $L_2$ & settl.\\ MAE (mm) & rebound (\\%) & rel.\\ $L_2$ & settl.\\ MAE (mm) & rebound (\\%)", trows)
 
 
 def inverse_tables(o, R):
@@ -186,6 +210,20 @@ def inverse_tables(o, R):
         o.macro(f"CalPhiRatio{k}", f"{_stt.median(r['mcmc']['phi_at_truth'] / (r['mcmc']['n_obs'] / 2) for r in sites):.2f}")
         o.macro(f"CalPriorK{k}", f"{sum(r['settle_final_prior_mm'][0] <= r['settle_final_true_mm'] <= r['settle_final_prior_mm'][2] for r in sites)}/{n}")
         o.macro(f"CalNotConv{k}", ", ".join(str(r["case"]) for r in sites if not (r["mcmc"]["rhat_max"] <= 1.05 and r["mcmc"]["ess_min"] >= 200)))
+        # Sensitivity: converged sites only; R-hat / ESS of the two predictions reported separately
+        cs = [r for r in sites if r["mcmc"]["rhat_max"] <= 1.05 and r["mcmc"]["ess_min"] >= 200]
+        kc = sum(r["settle_final_post_mm"][0] <= r["settle_final_true_mm"] <= r["settle_final_post_mm"][2] for r in cs)
+        uc = [r for r in cs if r["ru_true"] >= 0.3]
+        fsc = sum(r["P_safe_post_by_thr"]["0.3"] > 0.95 for r in uc)
+        fs_all = sum(r["P_safe_post_by_thr"]["0.3"] > 0.95 for r in sites if r["ru_true"] >= 0.3)
+        assert fs_all == d["false_safe"], (tag, fs_all, d["false_safe"])   # same rule as the summary
+        o.macro(f"CalConvK{k}", f"{kc}/{len(cs)}"); o.macro(f"CalConvFS{k}", f"{fsc}/{len(uc)}")
+        o.summary[f"{tag}_converged_only"] = {"n": len(cs), "cover90_settle_k": kc, "n_truly_unsafe": len(uc), "false_safe": fsc}
+        for q, Q in [("settle", "S"), ("ru", "U")]:
+            rh = [r["mcmc"][f"rhat_{q}"] for r in sites]; es = [r["mcmc"][f"ess_{q}"] for r in sites]
+            o.macro(f"CalRhat{Q}{k}", f"{max(rh):.3f}"); o.macro(f"CalEss{Q}{k}", f"{min(es):.0f}")
+            o.macro(f"CalRhatOk{Q}{k}", f"{sum(a <= 1.05 and b >= 200 for a, b in zip(rh, es))}/{n}")
+            o.summary[f"{tag}_rhat_{q}_max"] = max(rh); o.summary[f"{tag}_ess_{q}_min"] = min(es)
         o.macro(f"CalWidth{k}", f"{s['mean_width90_post_mm']:.0f}"); o.macro(f"CalWidthPrior{k}", f"{s['mean_width90_prior_mm']:.0f}")
         o.macro(f"CalErr{k}", f"{s['settle_median_abs_err_mm']:.1f}"); o.macro(f"CalErrPrior{k}", f"{s['settle_prior_median_abs_err_mm']:.1f}")
         o.macro("CalN", str(n))
@@ -277,6 +315,50 @@ def nonlinear(o, R):
             o.macro("NLInvHours", f"{sites[0]['equivalent_solver_hours']:.1f}")
     else:
         o.missing.append("inverse_nl")
+
+    # Nonlinear back-analysis: noise-only vs model-error likelihood (10 sites, HMC), plus the r_u predictive with the
+    # held-out surrogate r_u error (nl_ru_predictive.py)
+    rows = []
+    for tag, nm, k in [("inverse_nl", "Noise only", "N"), ("inverse_nl_merr", "With surrogate error", "M")]:
+        s = jload(os.path.join(R, tag, "summary.json"))
+        if not s:
+            o.missing.append(tag); continue
+        st = [jload(os.path.join(R, tag, f"site_{c:03d}.json")) for c in range(s["n_sites"])]
+        n = len(st)
+        conv = sum(_gate_ok(r["mcmc"]) for r in st)
+        ks = sum(r["settle_final_post_mm"][0] <= r["settle_final_true_mm"] <= r["settle_final_post_mm"][2] for r in st)
+        kc = sum(r["Cc_post"][0] <= r["Cc_true"] <= r["Cc_post"][2] for r in st)
+        kr = sum(r["ru_post_pct"][0] <= r["ru_true"] <= r["ru_post_pct"][4] for r in st)
+        rp = jload(os.path.join(R, tag, "ru_predictive.json"))
+        krp = f"{rp['cover90_ru_pred']}/{n}" if rp else "--"
+        uns = [r for r in st if r["ru_true"] >= 0.3]
+        fs = sum(r["P_safe_post_by_thr"]["0.3"] > 0.95 for r in uns)
+        fu = sum(r["P_safe_post_by_thr"]["0.3"] <= 0.95 for r in st if r["ru_true"] < 0.3)
+        sig_s = st[0]["sig_s_used"]
+        rows.append(f"{nm} & {sig_s:.0f} & {ks}/{n} & {s['settle_median_abs_err_mm']:.0f} & {s['mean_width90_post_mm']:.0f} & "
+                    f"{kc}/{n} & {kr}/{n} & {krp} & {fs}/{len(uns)} & {fu}/{n - len(uns)} & {conv}/{n} \\\\")
+        for mk, v in [("SigS", f"{sig_s:.0f}"), ("SK", f"{ks}/{n}"), ("SErr", f"{s['settle_median_abs_err_mm']:.0f}"),
+                      ("Width", f"{s['mean_width90_post_mm']:.0f}"), ("CcK", f"{kc}/{n}"), ("RuK", f"{kr}/{n}"), ("RuPredK", krp),
+                      ("FS", f"{fs}/{len(uns)}"), ("FU", f"{fu}/{n - len(uns)}"), ("Conv", f"{conv}/{n}"),
+                      ("SErrPrior", f"{s['settle_prior_median_abs_err_mm']:.0f}")]:
+            o.macro(f"NLB{k}{mk}", v)
+        if rp:
+            e = rp["err"]
+            o.macro(f"NLB{k}RuErrSd", f"{e['sd']:.3f}"); o.macro(f"NLB{k}RuErrBias", f"{e['bias_solver_minus_surrogate']:+.3f}")
+            o.macro(f"NLB{k}RuWidthPost", f"{rp['mean_width90_post']:.3f}"); o.macro(f"NLB{k}RuWidthPred", f"{rp['mean_width90_pred']:.3f}")
+            o.macro(f"NLB{k}FSAll", f"{rp['calls_pred']['false_safe']}/{rp['calls_pred']['n_truly_unsafe_site_thresholds']}")
+            o.summary[f"{tag}_ru_predictive"] = {kk: vv for kk, vv in rp.items() if kk != "sites"}
+        if s.get("model_err"):
+            o.macro(f"NLB{k}MerrS", f"{s['model_err']['sig_model_s']:.0f}"); o.macro(f"NLB{k}MerrU", f"{s['model_err']['sig_model_u']:.1f}")
+    if rows:
+        table(o, "tab:nlinv", "Nonlinear back-analysis of 10 synthetic sites (monotone operator, HMC, monitoring to day 120, "
+              "decision at day 180). $\\sigma_s$ = settlement standard deviation in the likelihood: measurement noise only, or "
+              "with the surrogate error estimated on 100 held-out cases added in quadrature. Coverage = sites whose true value "
+              "lies in the posterior 90\\% interval. $\\bar r_u$ predictive = posterior draws plus the held-out surrogate error of "
+              "$\\bar r_u$. FS / FU = false-safe / false-unsafe at $r_{u,\\mathrm{allow}}=0.3$. Converged = $\\hat R \\le 1.05$ and "
+              "ESS $\\ge 200$ for every parameter and prediction.",
+              "lcccccccccc", "Likelihood & $\\sigma_s$ (mm) & Settl.\\ 90\\% & Settl.\\ err.\\ (mm) & 90\\% width (mm) & $C_c$ 90\\% & "
+              "$\\bar r_u$ 90\\% & $\\bar r_u$ predictive & FS & FU & Converged", rows)
 
 
 def cost(o, R):
@@ -382,6 +464,82 @@ def field(o, R):
         open(os.path.join(HERE, "field_per_plate.tex"), "w").write("\n".join(lines) + "\n")
 
 
+def haarajoki(o, R):
+    """Haarajoki test embankment (second field case): blind forecasts of centreline settlement increments, PVD and no-drain
+    sections, five likelihoods, T = 120 / 385 / 753 days; Asaoka and hyperbolic baselines; r_u decision test (PVD, 7.2 m)."""
+    V = [("none", "None", "N"), ("white", "White noise", "W"), ("gp", "GP", "G"), ("creep", "Sec.\\ comp.", "C"),
+         ("creep_gp", "Sec.\\ comp.\\ + GP", "CG")]
+    TK = {120: "a", 385: "b", 753: "c"}
+    rows, ru, nconv, nrows = [], [], 0, 0
+    for sec, sname, sk in [("pvd", "PVD", "P"), ("nodrain", "No drains", "D")]:
+        op = jload(os.path.join(R, f"site_haarajoki_{sec}_st2d", "results.json"))
+        if op:
+            m = op["staged_test"]["spacetime"]
+            o.macro(f"HOp{sk}RelL", f"{m['rel_l2_mean']:.3f}"); o.macro(f"HOp{sk}Settl", f"{m['settle_final_mae_mm']:.1f}")
+        first_sec = True
+        for v, vn, vk in V:
+            Rr = jload(os.path.join(R, f"field_haarajoki_{sec}_{v}", "field_results.json"))
+            if not Rr:
+                o.missing.append(f"field_haarajoki_{sec}_{v}"); continue
+            for i, r in enumerate(sorted(Rr["rows"], key=lambda r: r["T"])):
+                T = int(r["T"]); k = f"{sk}{vk}{TK[T]}"; mc = r["mcmc"]; ok = _gate_ok(mc); nconv += ok; nrows += 1
+                fp = r["final_post_mm"]; fo = r["final_obs_mm"]; inb = fp[0] <= fo <= fp[2]
+                ea = None if r["asaoka_final_mm"] is None else r["asaoka_final_mm"] - fo
+                eh = None if r["hyperbolic_final_mm"] is None else r["hyperbolic_final_mm"] - fo
+                fm = lambda x: "--" if x is None else f"{x:+.0f}"
+                rows.append(f"{sname if first_sec else ''} & {vn if i == 0 else ''} & {T} & {r['n_used']}/{r['n_forecast']} & "
+                            f"{pct(r['cover90_forecast'], 0)} & {r['width90_forecast_mm']:.0f} & {r['mae_forecast_mm']:.0f} & "
+                            f"{r['bias_forecast_mm']:+.0f} & {fp[1]:.0f} [{fp[0]:.0f}, {fp[2]:.0f}]{'' if inb else '$^\\times$'} & "
+                            f"{fm(fp[1] - fo)} & {fm(ea)} & {fm(eh)} & {'' if ok else '$^\\dagger$'}{mc['rhat_max']:.2f} \\\\")
+                first_sec = False
+                for mk, val in [("Cov", pct(r["cover90_forecast"], 0)), ("CovF", pct(r["cover50_forecast"], 0)), ("Wid", f"{r['width90_forecast_mm']:.0f}"),
+                                ("Mae", f"{r['mae_forecast_mm']:.0f}"), ("Bias", f"{r['bias_forecast_mm']:+.0f}"),
+                                ("Med", f"{fp[1]:.0f}"), ("Lo", f"{fp[0]:.0f}"), ("Hi", f"{fp[2]:.0f}"),
+                                ("Err", f"{fp[1] - fo:+.0f}"), ("Asa", fm(ea)), ("Hyp", fm(eh)),
+                                ("AsaV", "--" if r["asaoka_final_mm"] is None else f"{r['asaoka_final_mm']:.0f}"),
+                                ("HypV", "--" if r["hyperbolic_final_mm"] is None else f"{r['hyperbolic_final_mm']:.0f}"),
+                                ("Rhat", f"{mc['rhat_max']:.2f}"), ("RhatFin", f"{mc.get('rhat_final', float('nan')):.3f}")]:
+                    o.macro(f"H{k}{mk}", val)
+                o.macro(f"HFinObs{sk}", f"{fo:.0f}"); o.macro(f"HFinDay{sk}", f"{r['final_day']:.0f}")
+                o.macro(f"HRef{sk}", f"{r['ref_day']:g}") if "ref_day" in r else None
+                t = r.get("ru_test") or {}
+                if "P_safe" in t:
+                    ru.append((v, T, t))
+            rows.append("\\midrule")
+            o.summary[f"haarajoki_{sec}_{v}"] = [{kk: vv for kk, vv in r.items() if kk not in ("band", "model_band", "band_day", "obs", "obs_src")}
+                                                for r in Rr["rows"]]
+    if rows:
+        rows = rows[:-1]
+        o.macro("HConv", f"{nconv}/{nrows}"); o.macro("HRows", str(nrows))
+        table(o, "tab:haarajoki", "Haarajoki test embankment: blind forecasts of centreline settlement from readings up to day "
+              "$T$, by section and likelihood. Settlements are increments after the reference reading (day \\Rv{HRefP}, PVD; "
+              "day \\Rv{HRefD}, no drains). Readings = used / forecast. Coverage = share of later readings inside the "
+              "posterior-predictive 90\\% band; width = mean 90\\% band width; MAE and bias of the predictive median over later "
+              "readings. Final = median [5\\%, 95\\%] of the last reading (day \\Rv{HFinDayP}; observed \\Rv{HFinObsP}~mm PVD, "
+              "\\Rv{HFinObsD}~mm no drains); $^\\times$: observed value outside. Error = predicted minus observed final reading "
+              "for our median, Asaoka's method and the hyperbolic method (-- where the method gives no estimate). "
+              "$^\\dagger$: did not pass the convergence check after a rerun with chains three times longer (the final "
+              "settlement itself has $\\hat R \\le 1.03$). The no-drain section has fewer than two readings after its reference "
+              "date by $T=120$ days.",
+              "lllcrrrrlrrrr", "Section & Likelihood & $T$ (d) & Readings & Cov.\\ 90\\% & Width & MAE & Bias & Final (mm) & "
+              "Error & Asaoka & Hyperb. & $\\hat R$", rows)
+    if ru:
+        for v, T, t in ru:
+            k = {"none": "N", "white": "W", "gp": "G", "creep": "C", "creep_gp": "CG"}[v] + TK[T]
+            o.macro(f"HRu{k}", "/".join(f"{t['P_safe'][x]:.2f}" for x in ("0.1", "0.2", "0.3")))
+        for T in sorted({T for _, T, _ in ru}):
+            ts = [t for _, TT, t in ru if TT == T]
+            o.macro(f"HRuMeas{TK[T]}", f"{ts[0]['ru_measured']:.2f}"); o.macro(f"HRuDay{TK[T]}", f"{ts[0]['t_decide_day']:.0f}")
+            for x in ("0.2", "0.3"):
+                ps = [t["P_safe"][x] for t in ts]
+                o.macro(f"HRuP{TK[T]}" + {"2": "Two", "3": "Three"}[x[-1]], f"{min(ps):.2f}--{max(ps):.2f}")
+        fs = sum(t["call_safe"][x] and not t["truly_safe"][x] for _, _, t in ru for x in ("0.1", "0.2", "0.3"))
+        fu = sum((not t["call_safe"][x]) and t["truly_safe"][x] for _, _, t in ru for x in ("0.1", "0.2", "0.3"))
+        nsafe = sum(t["truly_safe"][x] for _, _, t in ru for x in ("0.1", "0.2", "0.3"))
+        nuns = sum(not t["truly_safe"][x] for _, _, t in ru for x in ("0.1", "0.2", "0.3"))
+        o.macro("HRuFS", f"{fs}/{nuns}"); o.macro("HRuFU", f"{fu}/{nsafe}"); o.macro("HRuN", str(len(ru)))
+
+
 def lam_study(o, R):
     ood = jload(os.path.join(R, "ood", "ood_metrics.json")) or {}
 
@@ -450,7 +608,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", default=os.path.join(HERE, "..", "code", "runs"))
     a = ap.parse_args(); R = a.runs; o = Out()
-    forward_tables(o, R); sweep(o, R); inverse_tables(o, R); nonlinear(o, R); cost(o, R); superres(o, R); field(o, R); lam_study(o, R); tuning(o, R)
+    forward_tables(o, R); sweep(o, R); inverse_tables(o, R); nonlinear(o, R); cost(o, R); superres(o, R); field(o, R); haarajoki(o, R); lam_study(o, R); tuning(o, R)
     head = [f"% AUTO-GENERATED by fill_results.py on {datetime.date.today()} from {os.path.abspath(R)}. Do not edit by hand."]
     if o.missing:
         head.append("% MISSING RUNS (left out): " + ", ".join(o.missing))

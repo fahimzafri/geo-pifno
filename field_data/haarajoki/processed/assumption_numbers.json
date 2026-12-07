@@ -1,0 +1,275 @@
+{
+ "q_fill_total_kPa": 60.029999999999994,
+ "q_platform_kPa": 8.28,
+ "q_after_platform_kPa": 51.75,
+ "base_width_m": 19.6,
+ "osterberg_at_layer_bottoms_kPa": [
+  59.9,
+  59.3,
+  53.2,
+  47.7,
+  45.0,
+  42.4,
+  40.0,
+  35.7,
+  30.5,
+  26.4,
+  22.1
+ ],
+ "report_sigma_z_kPa": [
+  61.0,
+  59.8,
+  53.7,
+  47.6,
+  45.1,
+  43.9,
+  40.3,
+  36.6,
+  31.7,
+  28.1,
+  23.2
+ ],
+ "report_minus_osterberg_kPa": [
+  1.1,
+  0.5,
+  0.5,
+  -0.1,
+  0.1,
+  1.5,
+  0.3,
+  0.9,
+  1.2,
+  1.7,
+  1.1
+ ],
+ "report_over_osterberg_ls_scale": 1.0157874292396931,
+ "implied_gamma_fill_kN_m3": 21.026799785261648,
+ "sigma_z_at_7.2m_report_interp_kPa": 47.1,
+ "sigma_z_at_7.2m_osterberg_kPa": 47.149713857282244,
+ "layers_where_sigma_v0_plus_sigma_z_exceeds_sigma_c": 7,
+ "dw_hansbo_mm": 67.18248457795086,
+ "De_square_m": 1.128,
+ "drain_penetration_frac": 0.6756756756756757,
+ "smear_ds_m_yildiz": 0.5,
+ "ks_over_kh_yildiz": 0.05,
+ "model_width_m": 4.512,
+ "dx_m": 0.0705,
+ "dz_m": 0.69375,
+ "dt_days_nt48": 27.5,
+ "dt_days_nt96": 13.75,
+ "heikkila_ky_geomean_m_s": 3.1235600450515547e-10,
+ "heikkila_kx_geomean_m_s": 5.298760381220234e-10,
+ "heikkila_kx_over_ky": [
+  2.0,
+  1.17,
+  1.73,
+  1.73,
+  2.0
+ ],
+ "heikkila_kx_over_ky_geomean": 1.6963849917387377,
+ "heikkila_ky_geomean_m_day": 2.6987558789245433e-05,
+ "liite2_Ck_from_beta_k": {
+  "taylor": 0.4508670520231214,
+  "casagrande": 0.460448642266824
+ },
+ "yildiz_Ck_0.5e0_at_4m": 1.45,
+ "S_alpha_mm_per_log_cycle_range": [
+  222.0,
+  444.0
+ ],
+ "S_alpha_median_geomean_mm": 313.9554108468271,
+ "piezometer_response": {
+  "pvd_35883_2.20m": {
+   "u_first": 18.17,
+   "day_first": 6.7,
+   "u_peak": 30.25,
+   "day_peak": 14.1,
+   "sigma_z": 59.0,
+   "peak_rise": 12.1,
+   "peak_rise_over_sigma_z": 0.205,
+   "late_mean_minus_first": 9.2
+  },
+  "pvd_35883_7.20m": {
+   "u_first": 72.26,
+   "day_first": 5.4,
+   "u_peak": 90.94,
+   "day_peak": 22.9,
+   "sigma_z": 47.1,
+   "peak_rise": 18.7,
+   "peak_rise_over_sigma_z": 0.396,
+   "late_mean_minus_first": 5.5
+  },
+  "pvd_35883_15.30m": {
+   "u_first": 159.3,
+   "day_first": 6.7,
+   "u_peak": 183.47,
+   "day_peak": 24.2,
+   "sigma_z": 30.0,
+   "peak_rise": 24.2,
+   "peak_rise_over_sigma_z": 0.804,
+   "late_mean_minus_first": -1.8
+  },
+  "nodrain_35837_2.00m": {
+   "u_first": 19.78,
+   "day_first": 6.5,
+   "u_peak": 102.83,
+   "day_peak": 140.6,
+   "sigma_z": 59.3,
+   "peak_rise": 83.0,
+   "peak_rise_over_sigma_z": 1.402,
+   "late_mean_minus_first": 38.9
+  },
+  "nodrain_35837_4.00m": {
+   "u_first": 36.31,
+   "day_first": 5.2,
+   "u_peak": 49.67,
+   "day_peak": 23.1,
+   "sigma_z": 55.7,
+   "peak_rise": 13.4,
+   "peak_rise_over_sigma_z": 0.24,
+   "late_mean_minus_first": 12.3
+  },
+  "nodrain_35837_7.00m": {
+   "u_first": 68.32,
+   "day_first": 6.5,
+   "u_peak": 92.24,
+   "day_peak": 24.5,
+   "sigma_z": 47.7,
+   "peak_rise": 23.9,
+   "peak_rise_over_sigma_z": 0.502,
+   "late_mean_minus_first": 12.0
+  },
+  "nodrain_35837_10.00m": {
+   "u_first": 101.42,
+   "day_first": 6.4,
+   "u_peak": 131.67,
+   "day_peak": 24.6,
+   "sigma_z": 40.0,
+   "peak_rise": 30.2,
+   "peak_rise_over_sigma_z": 0.756,
+   "late_mean_minus_first": 10.7
+  },
+  "nodrain_35837_15.00m": {
+   "u_first": 155.58,
+   "day_first": 6.4,
+   "u_peak": 185.19,
+   "day_peak": 24.6,
+   "sigma_z": 30.5,
+   "peak_rise": 29.6,
+   "peak_rise_over_sigma_z": 0.971,
+   "late_mean_minus_first": 10.2
+  }
+ },
+ "yildiz_1d_layers": [
+  {
+   "layer": "0.0-1.0",
+   "sigma_v0": 3.6,
+   "sigma_p": 80.1,
+   "dsigma": 60.0,
+   "eps": 0.0072,
+   "settlement_mm": 7.2,
+   "mv_secant": 0.0001196867128313575
+  },
+  {
+   "layer": "1.0-2.0",
+   "sigma_v0": 10.8,
+   "sigma_p": 70.8,
+   "dsigma": 59.7,
+   "eps": 0.007,
+   "settlement_mm": 7.0,
+   "mv_secant": 0.00011794076153148208
+  },
+  {
+   "layer": "2.0-3.0",
+   "sigma_v0": 16.5,
+   "sigma_p": 54.5,
+   "dsigma": 58.6,
+   "eps": 0.1196,
+   "settlement_mm": 119.6,
+   "mv_secant": 0.0020402989918456085
+  },
+  {
+   "layer": "3.0-4.0",
+   "sigma_v0": 20.7,
+   "sigma_p": 54.7,
+   "dsigma": 56.8,
+   "eps": 0.1272,
+   "settlement_mm": 127.2,
+   "mv_secant": 0.002238893601748465
+  },
+  {
+   "layer": "4.0-5.0",
+   "sigma_v0": 24.9,
+   "sigma_p": 54.9,
+   "dsigma": 54.5,
+   "eps": 0.1325,
+   "settlement_mm": 132.5,
+   "mv_secant": 0.0024327592927159986
+  },
+  {
+   "layer": "5.0-7.0",
+   "sigma_v0": 31.1,
+   "sigma_p": 55.1,
+   "dsigma": 50.5,
+   "eps": 0.1046,
+   "settlement_mm": 209.2,
+   "mv_secant": 0.002072562591375287
+  },
+  {
+   "layer": "7.0-10.0",
+   "sigma_v0": 43.1,
+   "sigma_p": 64.1,
+   "dsigma": 43.7,
+   "eps": 0.0628,
+   "settlement_mm": 188.5,
+   "mv_secant": 0.0014377497407802571
+  },
+  {
+   "layer": "10.0-12.0",
+   "sigma_v0": 56.1,
+   "sigma_p": 84.6,
+   "dsigma": 37.8,
+   "eps": 0.0418,
+   "settlement_mm": 83.6,
+   "mv_secant": 0.00110571694747697
+  },
+  {
+   "layer": "12.0-15.0",
+   "sigma_v0": 69.1,
+   "sigma_p": 102.6,
+   "dsigma": 33.0,
+   "eps": 0.004,
+   "settlement_mm": 12.1,
+   "mv_secant": 0.0001220799000377854
+  },
+  {
+   "layer": "15.0-18.0",
+   "sigma_v0": 86.1,
+   "sigma_p": 103.1,
+   "dsigma": 28.3,
+   "eps": 0.0172,
+   "settlement_mm": 51.6,
+   "mv_secant": 0.0006072038915571835
+  },
+  {
+   "layer": "18.0-22.0",
+   "sigma_v0": 109.8,
+   "sigma_p": 110.8,
+   "dsigma": 24.2,
+   "eps": 0.008,
+   "settlement_mm": 31.8,
+   "mv_secant": 0.00032872153880098584
+  }
+ ],
+ "yildiz_1d_primary_settlement_mm": 970.3,
+ "mv_thickness_avg_0_22m_per_kPa": 0.0009600965995775931,
+ "mv_thickness_avg_2_22m_per_kPa": 0.0010442248858172107,
+ "cv_implied_by_ky_geomean_and_mv_2_22m_m2_per_yr": 0.9622563364196132,
+ "cv_report": {
+  "NC_m2_per_yr": 0.1,
+  "OC_m2_per_yr": [
+   2.0,
+   10.0
+  ]
+ }
+}

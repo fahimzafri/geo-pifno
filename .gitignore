@@ -10,3 +10,5 @@ paper/*.out
 paper/*.blg
 paper/*.fls
 paper/*.fdb_latexmk
+field_data/*/raw/
+field_data/*/literature/
