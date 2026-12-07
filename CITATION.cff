@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "geo-pifno: structure-preserving neural operators for probabilistic back-analysis of soft clay consolidation with vertical drains under staged construction"
+type: software
+authors:
+  - family-names: Zafri
+    given-names: Fahim
+    affiliation: Independent Researcher, Dhaka, Bangladesh
+    orcid: "https://orcid.org/0009-0007-4419-3325"
+    website: "https://fahimzafri.com"
+repository-code: "https://github.com/fahimzafri/geo-pifno"
+license: MIT
+version: 1.0.0
+keywords:
+  - neural operator
+  - consolidation
+  - prefabricated vertical drains
+  - spatial variability
+  - Bayesian back-analysis
+  - observational method
