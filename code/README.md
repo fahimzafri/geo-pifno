@@ -28,6 +28,20 @@ plus Bayesian back-analysis of the permeability field from monitoring data.
 | `check_mac.py` | Benchmarks every model on MPS vs CPU |
 | `run_mac.sh` | Whole pipeline on a Mac (`STEP=setup|linear|nl|all`) |
 
+## Field case histories
+Both use the same protocol: a site-specific Duhamel operator trained on the site geometry, then blind forecasts from the
+readings up to day T with five discrepancy likelihoods (none, white noise, GP, secondary compression, secondary
+compression + GP), compared with Asaoka's and the hyperbolic method.
+
+| Site | Code | Data and assumptions | Run |
+| --- | --- | --- | --- |
+| Chittagong container yard, Bangladesh (PVD, 13 settlement plates; Dhar et al. 2011) | `field/chittagong.py` | `../field_data/chittagong/` | `bash run_field.sh` |
+| Haarajoki test embankment, Finland (sections with and without PVDs, 22 m of clay; Lojander & Vepsäläinen 2001, Hernvall 2021) | `field/haarajoki.py` | `../field_data/haarajoki/` | `bash run_haarajoki.sh`, then `bash run_haarajoki_redo.sh` |
+
+The Haarajoki records are digitized from the published figures by `field/haarajoki_digitize.py` and
+`field/haarajoki_digitize_hernvall.py` (vector paths read with `field/svgpaths.py`); the digitized values are already in
+`../field_data/haarajoki/processed/`, so the digitizers only need to be rerun to check them.
+
 ## Quick start on a Mac (recommended)
 ```bash
 cd code
@@ -51,5 +65,4 @@ python inverse.py  --data data/consol.npz --model runs/pifno_full/model.pt --cas
 ## Notes
 - The physics residual equals the solver's discrete equation, so the reference solution has ~0 residual.
 - `inverse.py` generates its "field data" with the solver, not the network, so surrogate error is tested.
-- Extensions planned for the paper: random m_v, large-strain / nonlinear (e-log k) consolidation,
-  well-resistance, 3-D unit cells, zero-shot super-resolution test, DeepONet baseline, real case history.
+- Not yet included: well resistance, vacuum loading and 3-D unit cells.
