@@ -1,0 +1,24 @@
+{
+ "accept_rate": 0.172375,
+ "n_forward_evals": 12000,
+ "mcmc_seconds": 66.81756019592285,
+ "surrogate_ms_per_eval": 5.568130016326904,
+ "solver_ms_per_eval": 20.11704444885254,
+ "equivalent_solver_hours": 0.06705681482950847,
+ "logk_rmse_prior_mean": 0.7164326738490802,
+ "logk_rmse_post_mean": 0.7842966006575904,
+ "settle_final_true_mm": 550.3112970178671,
+ "settle_final_prior_mm": [
+  496.00828247070314,
+  549.9393005371094,
+  600.0139007568359
+ ],
+ "settle_final_post_mm": [
+  518.5673217773438,
+  568.6812744140625,
+  606.6683380126954
+ ],
+ "ru_true": 0.21880512661921436,
+ "P_safe_prior": 0.69625,
+ "P_safe_post": 0.99875
+}

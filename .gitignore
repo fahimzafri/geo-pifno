@@ -1,0 +1,12 @@
+code/.venv/
+code/data/
+code/runs/
+code/logs/*.log
+__pycache__/
+.DS_Store
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk

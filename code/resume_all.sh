@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# One command to pick up everything after a power cut, crash or hang:  bash code/resume_all.sh
+# Safe to run any time: it starts only what is not already running. Finished sites/rows are skipped; the site or
+# plate that was in progress resumes from its last checkpoint (saved every 60 s under runs/*/ckpt/).
+cd "$(dirname "$0")"; source .venv/bin/activate
+if [[ -f logs/.calib_switched_hmc ]]; then   # targeted calibration was switched to HMC (2026-12-04)
+  pgrep -f "run_calib_targeted.sh" >/dev/null || { nohup ./run_calib_targeted.sh >> logs/run_calib_targeted.out 2>&1 & echo "started targeted (HMC) calibration queue"; }
+else
+  pgrep -f "run_calib_blocked.sh" >/dev/null || { nohup ./run_calib_blocked.sh >> logs/run_calib_blocked.out 2>&1 & echo "started calibration queue"; }
+  pgrep -f "run_calib_targeted.sh" >/dev/null || { nohup ./run_calib_targeted.sh >> logs/run_calib_targeted.out 2>&1 & echo "started HMC switch watcher"; }
+fi
+pgrep -f "run_field_blocked.sh" >/dev/null || { nohup ./run_field_blocked.sh >> logs/run_field_blocked.out 2>&1 & echo "started field queue (waits for calibration)"; }
+pgrep -f "run_redo.sh" >/dev/null || { nohup bash ./run_redo.sh >> logs/run_redo.out 2>&1 & echo "started final redo queue (waits for first passes)"; }
+pgrep -f "run_field_redo2.sh" >/dev/null || { nohup bash ./run_field_redo2.sh >> logs/run_field_redo2.out 2>&1 & echo "started field redo2"; }
+pgrep -f "caffeinate -dimsu" >/dev/null || { nohup caffeinate -dimsu -t 259200 >/dev/null 2>&1 & echo "keeping the Mac awake for 3 days"; }
+sleep 2; pgrep -fl "inverse.py|chittagong.py" | cut -c1-160
