@@ -29,3 +29,6 @@ Generated data (`code/data/`) and run outputs (`code/runs/`) are not stored in t
 ## Field data
 Settlement records are from Dhar, A.S., Siddique, A., Ameen, S.F., 2011. Ground improvement using pre-loading with
 prefabricated vertical drains. Int. J. Geoeng. Case Hist. 2(2), 86–104. https://doi.org/10.4417/IJGCH-02-02-01
+
+## License
+MIT (see `LICENSE`). The field data remain the property of their original authors; cite Dhar et al. (2011).
