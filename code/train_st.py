@@ -48,9 +48,12 @@ def staged_metrics(cfg, predict, d, bs=20):
         U.append(predict(d["log_k_eff"][sl], d["drain"][sl], d["q"][sl]))
     sec = (time.time() - t0) / d["u"].shape[0]
     u = torch.cat(U); q = d["q"]
-    s_hat = 1000 * cfg.mv * (q[:, :, None, None] - u).sum(2) * cfg.dz
-    s_true = 1000 * cfg.mv * (q[:, :, None, None] - d["u"]).sum(2) * cfg.dz
-    U_hat = 1 - u.mean((2, 3)) / q.clamp(min=1e-3); U_true = 1 - d["u"].mean((2, 3)) / q.clamp(min=1e-3)
+    sh = torch.as_tensor(cfg.load_shape(), dtype=u.dtype, device=u.device)   # (nz, 1); ones for a wide fill
+    qf = q[:, :, None, None] * sh
+    s_hat = 1000 * cfg.mv * (qf - u).sum(2) * cfg.dz
+    s_true = 1000 * cfg.mv * (qf - d["u"]).sum(2) * cfg.dz
+    qm = (q * sh.mean()).clamp(min=1e-3)
+    U_hat = 1 - u.mean((2, 3)) / qm; U_true = 1 - d["u"].mean((2, 3)) / qm
     rebound = (s_hat[:, 1:] - s_hat[:, :-1] < -1.0).float().mean().item()   # >1 mm decrease between steps
     rebound_true = (s_true[:, 1:] - s_true[:, :-1] < -1.0).float().mean().item()
     r = rel(u, d["u"])

@@ -45,6 +45,6 @@ def residual(cfg: Config, u, q, log_k_eff, drain):
     F = face_coeffs_torch(cfg, log_k_eff)
     u_prev = torch.cat([torch.zeros_like(u[:, :1]), u[:, :-1]], dim=1)
     q_prev = torch.cat([torch.zeros_like(q[:, :1]), q[:, :-1]], dim=1)
-    dq = (q - q_prev)[..., None, None]
+    dq = (q - q_prev)[..., None, None] * torch.as_tensor(cfg.load_shape(), dtype=u.dtype, device=u.device)
     r = (u - u_prev) - dq - cfg.dt * apply_L(u, F)
     return r * (~drain).unsqueeze(1)

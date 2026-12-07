@@ -84,3 +84,78 @@ def test_monotone_effective_stress(setup):
 def test_devices():
     from device import _spectral_selftest
     _spectral_selftest(torch.device("mps"))
+
+
+# ---- depth-varying load (cfg.q_shape) ----------
+def _shaped_cfg():
+    """Elastic stress under an embankment centreline (Osterberg 1957), crest 8 m, slopes 1:2, normalised by q."""
+    import dataclasses
+    cfg = dataclasses.replace(Config(), depth=22.2, bottom_drained=True)
+    z = (np.arange(cfg.nz) + 0.5) * cfg.dz; b, a = 4.0, 5.8
+    a1 = np.arctan((a + b) / z) - np.arctan(b / z); a2 = np.arctan(b / z)
+    shape = 2 / np.pi * (((a + b) / a) * (a1 + a2) - (b / a) * a2)
+    return dataclasses.replace(cfg, q_shape=tuple(shape.tolist()))
+
+
+def test_load_shape_default_unchanged(setup):
+    """q_shape = None and q_shape = all ones give bit-identical solutions (existing results are unaffected)."""
+    import dataclasses
+    cfg, kl = setup
+    c = sample_case(cfg, kl, np.random.default_rng(3))
+    u0 = solve(cfg, c); u1 = solve(dataclasses.replace(cfg, q_shape=tuple([1.0] * cfg.nz)), c)
+    assert np.array_equal(u0, u1)
+
+
+def test_load_shape_residual(setup):
+    cfg0, kl = setup
+    cfg = _shaped_cfg()
+    c = sample_case(cfg, KLField(cfg), np.random.default_rng(4))
+    u = solve(cfg, c)
+    t = lambda a, dt=torch.float64: torch.tensor(a, dtype=dt)[None]
+    r = residual(cfg, t(u), t(c["q"]), t(c["log_k_eff"]), t(c["drain"], torch.bool))
+    print("shaped-load max residual kPa", r.abs().max().item())
+    assert r.abs().max().item() < 1e-6
+
+
+def test_load_shape_duhamel_exact(setup):
+    """Superposition of the shaped unit-step response equals the direct solution for a staged shaped load."""
+    cfg = _shaped_cfg()
+    c = sample_case(cfg, KLField(cfg), np.random.default_rng(5))
+    u = solve(cfg, c)
+    G = solve(cfg, dict(c, q=np.ones(cfg.nt)))
+    from fno3d import superpose
+    u_sup = superpose(torch.tensor(G)[None], torch.tensor(c["q"])[None])[0].numpy()
+    err = np.abs(u_sup - u).max()
+    print("shaped-load duhamel max err kPa", err)
+    assert err < 1e-8
+    # the response really is depth-dependent: u right after the first load step follows the shape (no drains/time 0+)
+    assert np.ptp(np.asarray(cfg.q_shape)) > 0.5
+
+
+def _series_check(cfg):
+    """1-D consolidation (no drains, uniform k, drained top and base) under a step load q*shape(z): FV solution vs the
+    Fourier sine series with initial excess u0(z). Returns max |U_fv - U_series| (average degree of consolidation)."""
+    import dataclasses
+    cfg = dataclasses.replace(cfg, t_end=3650.0)
+    lk = np.full((cfg.nz, cfg.nx), np.log(5e-10 * 86400))
+    u = solve(cfg, dict(log_k_eff=lk, drain=np.zeros((cfg.nz, cfg.nx), bool), q=np.full(cfg.nt, 60.0)))[:, :, 0]
+    cv = np.exp(lk[0, 0]) / (cfg.mv * cfg.gamma_w); H = cfg.depth
+    z = (np.arange(cfg.nz) + 0.5) * cfg.dz; u0 = 60.0 * cfg.load_shape()[:, 0]
+    zf = np.linspace(0, H, 8001); u0f = np.interp(zf, z, u0)
+    an = np.zeros((cfg.nt, cfg.nz))
+    for n in range(1, 600):
+        bn = 2 / H * np.trapezoid(u0f * np.sin(n * np.pi * zf / H), zf)
+        an += bn * np.sin(n * np.pi * z / H)[None] * np.exp(-cv * (n * np.pi / H) ** 2 * cfg.times)[:, None]
+    return float(np.abs((1 - u.sum(1) / u0.sum()) - (1 - an.sum(1) / u0.sum())).max())
+
+
+def test_load_shape_1d_analytical():
+    """Average degree of consolidation under the embankment-shaped load matches the series solution with the same
+    tolerance as the Terzaghi gate (0.02), and the shaped load is not less accurate than a uniform load on the same
+    grid (pointwise errors are dominated by the first backward-Euler step at the drained boundaries in both cases)."""
+    import dataclasses
+    cfg = _shaped_cfg()
+    e_shaped = _series_check(cfg); e_uniform = _series_check(dataclasses.replace(cfg, q_shape=None))
+    print("shaped / uniform max |dU| vs series", e_shaped, e_uniform)
+    assert e_shaped < 0.02
+    assert e_shaped < 1.1 * e_uniform

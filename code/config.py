@@ -35,6 +35,18 @@ class Config:
     q_scale: float = 100.0                       # kPa used to normalise u
     # ---- boundary ---------------------------------------------------------
     bottom_drained: bool = False
+    # ---- load distribution with depth ------------------------------------
+    # None = wide fill (load uniform with depth). Otherwise nz values (top to bottom) multiplying q(t): the applied
+    # total-stress increment is q(t) * q_shape(z), e.g. the elastic stress under an embankment centreline.
+    # The load stays separable in z and t, so Duhamel superposition in q(t) remains exact.
+    q_shape: tuple = None
+
+    def load_shape(self):
+        """(nz, 1) array: depth profile of the load (ones for a wide fill)."""
+        if self.q_shape is None:
+            return np.ones((self.nz, 1))
+        s = np.asarray(self.q_shape, float).reshape(self.nz, 1)
+        return s
 
     @property
     def dx(self):

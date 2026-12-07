@@ -2,7 +2,8 @@
 
     du/dt = d/dx(c_h du/dx) + d/dz(c_v du/dz) + dq/dt,   c = k / (m_v * gamma_w)
 
-u = excess pore pressure (kPa), q(t) = applied embankment load (kPa, uniform with depth: wide fill).
+u = excess pore pressure (kPa), q(t) = applied embankment load (kPa). The source term is dq/dt * q_shape(z):
+uniform with depth (wide fill) unless cfg.q_shape gives a depth profile (e.g. elastic stress under an embankment).
 BCs: ground surface drained (u=0), base drained or impervious, lateral sides no-flux,
 drain cells u=0 (PVDs, plane-strain equivalent), smear handled through a reduced k next to drains.
 Backward Euler on the same uniform time grid as the network outputs, so the PINO residual
@@ -59,10 +60,11 @@ def solve(cfg: Config, case):
         A.rows[i] = [i]; A.data[i] = [1.0]
     lu = spla.splu(A.tocsc())
     q = np.concatenate([[0.0], case["q"]])
+    shape = np.broadcast_to(cfg.load_shape(), (cfg.nz, cfg.nx)).ravel()
     u = np.zeros(n)
     out = np.empty((cfg.nt, cfg.nz, cfg.nx))
     for k in range(cfg.nt):
-        rhs = u + (q[k + 1] - q[k])
+        rhs = u + (q[k + 1] - q[k]) * shape
         rhs[d] = 0.0
         u = lu.solve(rhs)
         out[k] = u.reshape(cfg.nz, cfg.nx)
@@ -70,7 +72,7 @@ def solve(cfg: Config, case):
 
 
 def settlement(cfg: Config, u, q):
-    """Primary consolidation settlement profile s(x, t) in mm: sum m_v (q - u) dz."""
+    """Primary consolidation settlement profile s(x, t) in mm: sum m_v (q * q_shape(z) - u) dz."""
     q = np.asarray(q)
-    eff = q[..., :, None, None] - u
+    eff = q[..., :, None, None] * cfg.load_shape() - u
     return 1000.0 * cfg.mv * eff.sum(axis=-2) * cfg.dz

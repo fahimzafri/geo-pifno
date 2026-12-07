@@ -21,6 +21,9 @@ plus Bayesian back-analysis of the permeability field from monitoring data.
 | `nl_solver.py` | Nonlinear large-strain reference solver (e-log sigma', e-log k, Picard) |
 | `make_nl_dataset.py` | Nonlinear dataset (random Cc), parallel with `--workers` |
 | `train_nl.py` | Train the monotone/general operator on nonlinear data |
+| `inverse_nl.py` | Nonlinear back-analysis (ln k field and Cc), HMC; `--model_err` adds the held-out surrogate error to the likelihood |
+| `nl_ru_predictive.py` | Posterior predictive of r_u with the held-out surrogate r_u error (`python nl_ru_predictive.py runs/inverse_nl_merr`) |
+| `diag_nl_truth.py` | Misfit at the true inputs vs posterior draws (`python diag_nl_truth.py runs/inverse_nl_merr`) |
 | `device.py` | Picks MPS / CUDA / CPU with a complex-FFT self-test |
 | `check_mac.py` | Benchmarks every model on MPS vs CPU |
 | `run_mac.sh` | Whole pipeline on a Mac (`STEP=setup|linear|nl|all`) |
