@@ -1,6 +1,6 @@
 # geo-pifno
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24945656.svg)](https://doi.org/10.5281/zenodo.24945656)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24945655.svg)](https://doi.org/10.5281/zenodo.24945655)
 
 Structure-preserving neural operators for probabilistic back-analysis of soft clay consolidation with
 prefabricated vertical drains under staged construction.
