@@ -24,7 +24,7 @@ plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.righ
 
 
 def save(name):
-    plt.savefig(os.path.join(FIG, name + ".pdf")); plt.savefig(os.path.join(FIG, name + ".png")); plt.close()
+    plt.savefig(os.path.join(FIG, name + ".pdf"), dpi=600); plt.savefig(os.path.join(FIG, name + ".png")); plt.close()
 
 
 def fig_problem_setup(cfg, kl):
@@ -85,10 +85,10 @@ def fig_verification(cfg, kl):
     fig, ax = plt.subplots(1, 2, figsize=(7.2, 2.8))
     ax[0].plot(T, U_an, "k-", lw=1, label="Terzaghi (analytical)")
     ax[0].plot(Tv, U_fv, "o", ms=3, mfc="none", color="C0", label="Finite-volume solver")
-    ax[0].set_xlabel("time factor T_v"); ax[0].set_ylabel("average degree of consolidation U")
-    ax[0].legend(frameon=False); ax[0].set_title(f"(a) Terzaghi check, max |error in U| = {np.abs(U_fv-U_an_pts).max():.3f}", fontsize=8)
-    ax[1].plot(cfg.times, S3[:, cfg.nx // 2], "C1", label="Nonlinear large-strain (Cc = 1.0)")
-    ax[1].plot(cfg.times, s_lin[:, cfg.nx // 2], "C0--", label="Linear small-strain (m_v const.)")
+    ax[0].set_xlabel("time factor $T_v$"); ax[0].set_ylabel("average degree of consolidation $U$")
+    ax[0].legend(frameon=False); ax[0].set_title(f"(a) Terzaghi check, max error in $U$ = {np.abs(U_fv-U_an_pts).max():.3f}", fontsize=8)
+    ax[1].plot(cfg.times, S3[:, cfg.nx // 2], "C1", label="Nonlinear large-strain ($C_c$ = 1.0)")
+    ax[1].plot(cfg.times, s_lin[:, cfg.nx // 2], "C0--", label="Linear small-strain ($m_v$ const.)")
     ax[1].invert_yaxis(); ax[1].set_xlabel("time (days)"); ax[1].set_ylabel("centre settlement (mm)")
     ax[1].legend(frameon=False, fontsize=7)
     ax[1].set_title("(b) staged case, nonlinear vs linear model", fontsize=8)
