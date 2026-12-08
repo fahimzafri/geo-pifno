@@ -11,6 +11,7 @@ authors:
 repository-code: "https://github.com/fahimzafri/geo-pifno"
 license: MIT
 version: 1.0.0
+doi: 10.5281/zenodo.24945656
 keywords:
   - neural operator
   - consolidation
